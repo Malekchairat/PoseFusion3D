@@ -1,215 +1,195 @@
 # PoseFusion 3D
 
-Estimation robuste de la forme et de la pose du corps humain par **fusion multimodale
-profondeur + RGB** autour du modèle paramétrique **SMPL**, à partir d'observations partielles
-(vue unique, occultations, bruit capteur, pixels aberrants), dans un contexte proche d'un
-occupant en habitacle automobile.
+**Voir le corps entier à partir d'une partie.** PoseFusion 3D reconstruit en 3D le corps complet
+d'une personne (sa forme et sa posture) à partir de ce qu'un seul capteur en voit, même quand une
+partie du corps est cachée. Le cas d'usage choisi est l'habitacle automobile : une voiture qui
+comprend qui est assis au volant, et comment.
 
-## Principe
+![La plateforme : l'habitacle intelligent](docs/report/fig/app_cabin.jpg)
 
-1. **Capteur RGB-D simulé (OpenCV)** : un corps SMPL vérité terrain (forme β aléatoire,
-   posture debout ou assise « conducteur ») est observé par une caméra sténopé
-   (`cv2.projectPoints`) :
-   - **profondeur** : image de profondeur par z-buffer, occultant de type volant ou tableau
-     de bord (bande dessinée avec `cv2.rectangle`), bruit de profondeur, pixels aberrants,
-     puis rétroprojection en **nuage de points partiel** comme le ferait un capteur ToF/LiDAR ;
-   - **RGB** : **points clés 2D** des articulations, comme en sortirait un détecteur de pose
-     2D (type OpenPose) : bruit en pixels, articulations manquantes ou occultées.
-2. **Nettoyage du nuage (Open3D)** : retrait statistique des points aberrants.
-3. **Recalage maillage ↔ observations** : on optimise (β, orientation globale, pose θ,
-   translation) avec PyTorch (différentiation automatique) en minimisant :
+---
 
-   ```
-   E = w_d  · moy_i ρ(d(p_i, M))                 profondeur : nuage → modèle
-     + w_m  · moy_v ρ(d(v, P))  [v visible]       profondeur : modèle → nuage (sommets face au capteur)
-     + w_2d · moy_j ρ(||π(J_j) − x_j||²)          RGB : reprojection des articulations 3D
-     + w_p  · ||θ||²                              régularisation de la pose
-     + w_a  · Σ relu(−s_k θ_k)²                   limites articulaires (genoux, coudes)
-     + w_b  · ||β||²                              régularisation de la forme
-   ```
+## Pourquoi ?
 
-   ρ est la fonction robuste de **Geman-McClure**, qui limite l'influence des points
-   aberrants et des zones sans correspondance (occultations). Les correspondances 3D sont
-   recalculées à chaque itération (KD-tree, de type ICP). Le terme de profondeur contraint la
-   **surface** là où elle est vue ; le terme 2D contraint les **articulations**, y compris
-   pour des membres dont la surface est mal échantillonnée.
-4. **Optimisation en 3 étapes** : alignement rigide → pose + forme (priors forts) →
-   raffinement (priors relâchés). L'initialisation teste deux hypothèses de posture
-   (debout / assis) et garde celle qui explique le mieux les observations.
-5. **Évaluation** : MPJPE, PA-MPJPE (après alignement de Procrustes), erreur
-   sommet-à-sommet (V2V), distance nuage → maillage, temps et nombre d'itérations.
-   Étude d'ablation sur six variantes :
+Aujourd'hui, une voiture sait seulement qu'il y a quelqu'un sur le siège. Elle ne sait pas si la
+personne est petite ou grande, penchée sur le volant ou en train de regarder son téléphone. Pourtant,
+l'airbag et les alertes de sécurité gagneraient à s'adapter à l'occupant.
 
-   | variante | description |
-   |---|---|
-   | `icp` | ICP rigide point-à-plan (Open3D) du corps moyen : référence |
-   | `L2` | profondeur seule, moindres carrés, sans priors |
-   | `robust` | profondeur seule, Geman-McClure, sans priors |
-   | `depth` | profondeur seule, Geman-McClure + priors |
-   | `rgb2d` | points clés 2D seuls + priors (type SMPLify, sans profondeur) |
-   | `fusion` | profondeur + points clés 2D + priors (méthode proposée) |
+La difficulté : une caméra placée dans l'habitacle ne voit jamais le corps en entier. Le volant, les
+bras ou un sac en cachent une partie, et les mesures sont bruitées. PoseFusion 3D complète ce qui
+manque grâce à un modèle 3D du corps humain.
 
-## Installation
+## Comment ça marche, en 4 étapes
 
-Aucun logiciel 3D n'est nécessaire : les résultats s'ouvrent dans un navigateur web
-(visualiseur interactif Plotly). Une fenêtre 3D Open3D est aussi disponible (`--view`), et
-les maillages sont exportés en `.obj` / `.ply` (MeshLab, Blender…).
+```mermaid
+flowchart LR
+    A["📷 Capteur<br/>image couleur + profondeur"] --> B["🧹 Nettoyage<br/>nuage de points"]
+    B --> C["🧍 Ajustement<br/>du modèle 3D du corps"]
+    C --> D["🚗 Décisions<br/>airbag, posture, mains"]
+```
+
+1. **Le capteur observe.** Une caméra RGB-D donne deux informations : une image couleur, où l'on
+   repère les articulations (épaules, coudes, genoux…), et une image de profondeur, qui donne la
+   distance de chaque point visible.
+2. **On nettoie.** La profondeur devient un nuage de points 3D. On retire les points aberrants.
+3. **On ajuste un corps 3D.** On part d'un modèle de corps humain (SMPL) et on le déforme (taille,
+   corpulence, position des membres) jusqu'à ce qu'il colle aux mesures. Les parties cachées sont
+   complétées de façon plausible.
+4. **On en tire des informations utiles.** Sur le corps reconstruit, on mesure la distance de la
+   tête au volant (pour l'airbag), la posture, la position des mains, la taille et le poids estimés.
+
+L'idée centrale est la **fusion** : la couleur seule se trompe sur les distances, et la profondeur
+seule a du mal avec les membres mal vus. Ensemble, elles donnent le meilleur résultat.
+
+## La plateforme web
+
+Une interface pensée pour être comprise sans connaissances techniques.
+
+- **L'habitacle.** Un conducteur filmé par une caméra de tableau de bord. On agit directement sur
+  la scène 3D : pencher le conducteur, lui faire lâcher le volant, avancer le siège, déplacer la
+  caméra, poser un objet sur ses genoux, passer en conduite de nuit… À chaque changement, la voiture
+  explique ce qu'elle a compris (airbag, posture, mains, morphologie), et on vérifie le résultat
+  par rapport à la vraie personne.
+- **Pourquoi deux capteurs ?** La même scène vue par la couleur seule, la profondeur seule et la
+  fusion, avec la décision de chacune.
+- **Mode expert.** L'outil complet : réglage de la personne et du capteur, reconstruction pas à
+  pas, comparaison de 6 méthodes, import d'un vrai scan 3D.
+
+| Accueil | Pourquoi deux capteurs ? |
+|---|---|
+| ![Accueil](docs/report/fig/app_home.jpg) | ![Comparaison des capteurs](docs/report/fig/app_fusion.jpg) |
+
+> Les données sont simulées : on connaît donc la vraie personne, ce qui permet de vérifier chaque
+> résultat. Les seuils de l'airbag (32 et 22 cm) sont des valeurs de démonstration.
+
+## Lancer le projet
 
 ```powershell
 pip install -r requirements.txt
+python app/server.py          # ouvre http://localhost:8000
 ```
 
-### Modèle SMPL
-
-Le modèle SMPL n'est pas redistribuable ; il faut le télécharger soi-même :
+**Modèle SMPL.** Il n'est pas redistribuable, il faut le télécharger soi-même :
 
 1. Créer un compte gratuit sur <https://smpl.is.tue.mpg.de> et accepter la licence.
 2. Télécharger **SMPL for Python** (version 1.1.0).
-3. Copier `basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl` dans `models/` et le renommer
-   `SMPL_NEUTRAL.pkl`.
+3. Copier `basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl` dans `models/` et le renommer `SMPL_NEUTRAL.pkl`.
 
-Le paquet `chumpy` n'est pas nécessaire : le fichier `.pkl` est lu directement
-(`posefusion/body_model.py`). Un corps « bâtons » de test (`tools/make_mock_smpl.py`)
-permet de vérifier l'installation sans SMPL (résultats sans valeur).
+L'interface est fournie déjà compilée (`frontend/dist`). Node.js n'est utile que pour la modifier
+(`cd frontend && npm install && npm run build`).
 
-## La plateforme : l'habitacle intelligent (interface web)
+En ligne de commande :
 
 ```powershell
-python app/server.py          # ouvre http://localhost:8000 dans le navigateur
+python run_demo.py --pose seated --occlusion 0.25 --open   # une reconstruction, rapport HTML 3D
+python run_experiments.py --quick                          # expériences et comparaison des méthodes
 ```
 
-La plateforme présente PoseFusion 3D comme une solution à un problème précis : **une voiture
-qui ne connaît pas son occupant**. Elle est pensée pour être comprise sans connaissances
-techniques.
+---
 
-- **Accueil** : le problème, la solution, ce que la voiture en fait.
-- **L'habitacle** : un conducteur dans une voiture de nuit, filmé par une caméra de tableau de
-  bord. On agit directement sur la scène 3D : attraper la tête pour pencher le conducteur, la main
-  pour lâcher le volant, le siège pour l'avancer, la caméra pour la déplacer ; choisir un occupant
-  (4 gabarits), une situation (penché, au téléphone, siège trop avancé…), poser un objet (veste,
-  sac, carton, téléphone) ou changer les conditions (nuit, soleil rasant). À chaque changement :
-  la caméra observe → PoseFusion reconstruit le corps → l'écran de bord explique ce que la voiture
-  a compris (airbag, posture, mains, morphologie, part du corps visible), avec une vérification
-  par rapport à la vraie personne. Les seuils de décision de l'airbag sont des valeurs de
-  démonstration.
-- **Pourquoi deux capteurs ?** : la même scène reconstruite par la caméra couleur seule, la
-  profondeur seule et la fusion, avec la décision de chacun.
-- **Visite guidée** au premier passage.
-- **Mode expert** : l'outil technique complet, décrit ci-dessous.
+## Un peu plus technique
 
-Le scénario habitacle (`app/cockpit.py`) réutilise le paquet `posefusion` tel quel : le capteur
-simulé voit de vrais obstacles 3D (volant, objets) qui cachent le corps (`occluders` dans
-`sensors.capture`), et l'ajustement utilise un prior de pose centré sur la posture assise
-(`FitConfig(prior_posture="seated")`), avec un mode rapide de 140 itérations.
+**Capteur simulé (OpenCV).** Un corps SMPL de référence (forme et posture connues) est vu par une
+caméra sténopé. On produit une image de profondeur (z-buffer) avec des obstacles, du bruit et des
+pixels aberrants, puis les points clés 2D des articulations, avec du bruit et des points manquants,
+comme les donnerait un détecteur de pose.
 
-### Mode expert
+**Ajustement (PyTorch).** On cherche la forme β, la pose θ et la position du corps qui minimisent
+une énergie à trois familles de termes :
 
-- **Simulateur** : on règle la personne (stature, corpulence, posture) et le capteur
-  (occultation, bruit, pixels aberrants, position), puis on reconstruit. Le résultat s'affiche
-  dans une vue 3D interactive (Three.js) : corps estimé coloré par l'erreur, vrai corps, nuage,
-  points retirés, squelettes, capteur et occultant. Une frise rejoue l'optimisation.
-- **Explicabilité en 5 étapes** : capture (image de profondeur, points clés 2D), nettoyage,
-  choix de l'hypothèse de posture, optimisation (contribution de chaque terme d'énergie au fil
-  des itérations et des 3 étapes), évaluation (métriques expliquées, erreur par région du corps
-  et par articulation, taille et poids estimés).
-- **Comparer les méthodes** : les 6 variantes de l'ablation sur la même scène.
-- **Importer un scan** : un vrai scan partiel (.ply, .pcd, .xyz, .obj, .stl ou image de
-  profondeur .png) est préparé automatiquement (unités, orientation, retrait du sol et des murs
-  par RANSAC, isolement de la personne par DBSCAN), puis le corps complet est reconstruit et
-  exportable en .obj. Sans image couleur, l'ajustement utilise la profondeur seule.
+- **profondeur** : le nuage de points doit être proche de la surface du modèle, dans les deux sens ;
+- **couleur** : les articulations 3D, projetées dans l'image, doivent tomber sur les points clés 2D ;
+- **plausibilité** : la pose et la forme restent réalistes (priors, limites articulaires).
 
-Architecture : backend **FastAPI** (`app/server.py`, `app/engine.py`) qui réutilise le
-paquet `posefusion` ; frontend **React + Three.js (react-three-fiber) + Recharts**
-(`frontend/`). La version compilée (`frontend/dist`) est fournie : Node.js n'est nécessaire
-que pour modifier l'interface (`cd frontend && npm install && npm run build`).
+Chaque terme passe par une fonction robuste (Geman-McClure) : les points aberrants et les zones
+cachées ne tirent plus le modèle n'importe où. L'optimisation se fait en 3 étapes : alignement
+global, puis pose et forme, puis raffinement.
 
-## Utilisation en ligne de commande
-
-```powershell
-python run_demo.py --pose seated --occlusion 0.25 --noise 0.01 --open
-python run_demo.py --view        # + fenêtre 3D Open3D
-python run_demo.py --no-2d       # profondeur seule
-```
-
-Produit dans `outputs/demo/` : `report.html` (visualiseur 3D, image de profondeur,
-points clés 2D, courbes d'énergie, erreur par articulation), `fitted.obj`,
-`ground_truth.obj`, `scan.ply`, `metrics.json`.
-
-```powershell
-python run_experiments.py            # 3 sujets par condition (~1 h sur CPU)
-python run_experiments.py --quick    # vérification rapide
-```
-
-Produit dans `outputs/experiments/` : `results.csv`, `summary.csv`, `summary.md`,
-`robustness_occlusion.png`, `robustness_noise.png`.
-
-## Structure
+<details>
+<summary>L'énergie complète</summary>
 
 ```
-posefusion/
-  body_model.py   chargement SMPL (.pkl sans chumpy) et couche smplx
-  synth.py        sujets vérité terrain : forme et posture (debout / assis)
-  sensors.py      caméra RGB-D simulée (OpenCV) : profondeur, occultant, bruit, points clés 2D
-  pointcloud.py   Open3D : nettoyage du nuage, ICP point-à-plan, fenêtre 3D
-  fitting.py      énergie multimodale, priors, optimisation en 3 étapes
-  metrics.py      MPJPE, PA-MPJPE, V2V, nuage → maillage
-  viz.py          rapport HTML interactif (Plotly)
-app/
-  server.py       API FastAPI + service de l'interface
-  engine.py       exécution d'une scène / d'un scan importé, données pour l'explicabilité
-frontend/         interface React + Three.js (src/) et version compilée (dist/)
-run_demo.py       démonstration sur un sujet
-run_experiments.py  expériences et ablation
-tools/make_mock_smpl.py  corps de test
+E = w_d  · moy_i ρ(d(p_i, M))                 profondeur : nuage → modèle
+  + w_m  · moy_v ρ(d(v, P))  [v visible]       profondeur : modèle → nuage
+  + w_2d · moy_j ρ(||π(J_j) − x_j||²)          couleur : reprojection des articulations
+  + w_p  · ||θ − θ₀||²                         prior de pose
+  + w_a  · Σ relu(−s_k θ_k)²                   limites articulaires (genoux, coudes)
+  + w_b  · ||β||²                              prior de forme
 ```
+
+ρ : Geman-McClure. Correspondances recalculées à chaque itération (KD-tree). θ₀ vaut 0 par défaut,
+ou la posture assise dans l'habitacle. L'initialisation teste deux hypothèses (debout / assis) et
+garde la meilleure.
+</details>
 
 ## Résultats
 
-Protocole : 3 sujets (debout / assis, formes aléatoires), 8 conditions (occultation de 0 à
-45 % avec un bruit de 10 mm ; bruit de 0 à 40 mm avec 15 % d'occultation), 3 % de pixels
-aberrants, 6 variantes, soit 144 ajustements. Données synthétiques, CPU.
+144 reconstructions : 3 sujets, 8 conditions d'occultation (0 à 45 %) et de bruit (0 à 40 mm),
+6 méthodes. Erreur moyenne sur les articulations (MPJPE, en mm, plus bas = mieux) :
 
-Moyennes sur toutes les conditions (mm, ± écart-type) :
+| méthode | ce qu'elle utilise | MPJPE |
+|---|---|---|
+| ICP rigide (Open3D) | recalage d'un corps moyen, sans déformation | 55,8 |
+| L2 | profondeur, sans robustesse ni priors | 41,7 |
+| robust | profondeur + Geman-McClure | 26,2 |
+| depth | profondeur + Geman-McClure + priors | 28,5 |
+| rgb2d | points clés 2D seuls | 171,0 |
+| **fusion** | **profondeur + 2D + priors** | **24,6** |
+
+- Déformer le corps est indispensable : l'ICP rigide plafonne à environ 56 mm.
+- La fonction robuste résiste à l'occultation : à 45 % de corps caché, l'erreur passe de 140 mm à 61 mm.
+- La couleur seule ne suffit pas en 3D, mais ajoutée à la profondeur, elle améliore le résultat
+  (−14 % par rapport à la profondeur seule).
+
+![Robustesse à l'occultation](docs/figures/robustness_occlusion.png)
+
+<details>
+<summary>Tableau complet et remarques</summary>
 
 | variante | MPJPE | PA-MPJPE | V2V | nuage → maillage | temps (médiane) |
 |---|---|---|---|---|---|
-| `icp` (Open3D, rigide) | 55,8 ± 7,6 | 41,9 ± 4,5 | 61,6 ± 6,3 | 20,0 | < 0,1 s |
-| `L2` | 41,7 ± 43,0 | 33,0 ± 33,6 | 52,2 ± 51,3 | 12,7 | 9,2 s |
-| `robust` | 26,2 ± 18,3 | 26,1 ± 23,3 | 37,0 ± 25,8 | 12,1 | 9,0 s |
-| `depth` | 28,5 ± 12,7 | 20,3 ± 10,5 | 28,1 ± 11,5 | 12,5 | 9,1 s |
-| `rgb2d` | 171,0 ± 87,5 | 95,3 ± 36,7 | 261,9 ± 121,3 | 47,4 | 3,7 s |
-| **`fusion`** | **24,6 ± 11,1** | **18,2 ± 10,0** | **24,6 ± 11,5** | 12,6 | 9,4 s |
+| icp | 55,8 ± 7,6 | 41,9 ± 4,5 | 61,6 ± 6,3 | 20,0 | < 0,1 s |
+| L2 | 41,7 ± 43,0 | 33,0 ± 33,6 | 52,2 ± 51,3 | 12,7 | 9,2 s |
+| robust | 26,2 ± 18,3 | 26,1 ± 23,3 | 37,0 ± 25,8 | 12,1 | 9,0 s |
+| depth | 28,5 ± 12,7 | 20,3 ± 10,5 | 28,1 ± 11,5 | 12,5 | 9,1 s |
+| rgb2d | 171,0 ± 87,5 | 95,3 ± 36,7 | 261,9 ± 121,3 | 47,4 | 3,7 s |
+| fusion | 24,6 ± 11,1 | 18,2 ± 10,0 | 24,6 ± 11,5 | 12,6 | 9,4 s |
 
-![Robustesse à l'occultation](docs/figures/robustness_occlusion.png)
+- Les priors stabilisent (écarts-types plus faibles), mais biaisent légèrement le résultat sans occultation.
+- À 45 % d'occultation, l'apport de la couleur disparaît : les points clés cachés manquent aussi.
+- Seulement 3 sujets par condition : les tendances sont nettes, mais les petites différences ne
+  sont pas significatives.
+
 ![Robustesse au bruit](docs/figures/robustness_noise.png)
+</details>
 
-Observations :
-- **L'ajustement non rigide est indispensable** : l'ICP rigide plafonne à environ 56 mm
-  quelle que soit la condition, puisqu'il ne peut adapter ni la pose ni la forme.
-- **Geman-McClure rend l'ajustement robuste à l'occultation** : à 45 % d'occultation, la
-  MPJPE passe de 140 mm (L2) à 61 mm (robuste).
-- **Les priors stabilisent** : écarts-types nettement plus faibles. À 45 % d'occultation,
-  la MPJPE passe de 61 mm (sans priors) à 43 mm (avec). En contrepartie, sans occultation,
-  ils biaisent légèrement le résultat (MPJPE de 18 mm contre 12 mm sans priors).
-- **Le RGB 2D seul ne suffit pas en 3D** (171 mm) : la profondeur est ambiguë en
-  monoculaire. **Combiné à la profondeur, il améliore toutes les métriques** (MPJPE −14 %,
-  V2V −12 % par rapport à `depth`), surtout à occultation faible ou moyenne. À 45 %
-  d'occultation, le gain disparaît, car les points clés cachés par l'occultant sont aussi
-  manquants.
-- Limites de l'étude : seulement 3 sujets par condition et des écarts-types élevés. Les
-  tendances sont nettes, mais les petites différences (par exemple `fusion` contre `depth`
-  à 45 %) ne sont pas significatives.
+<details>
+<summary>Structure du code</summary>
 
-*Note : le temps moyen de `robust` dans `summary.md` est faussé par un seul essai
-interrompu (mise en veille du PC). La médiane est donnée ici.*
+```
+posefusion/          le cœur de la méthode
+  body_model.py        chargement de SMPL (sans chumpy)
+  synth.py             sujets de référence (forme, posture debout / assise)
+  sensors.py           caméra RGB-D simulée : profondeur, obstacles, bruit, points clés 2D
+  pointcloud.py        Open3D : nettoyage du nuage, ICP
+  fitting.py           énergie, priors, optimisation en 3 étapes
+  metrics.py           MPJPE, PA-MPJPE, V2V, nuage → maillage
+  viz.py               rapport HTML interactif
+app/
+  server.py            API FastAPI et service de l'interface
+  engine.py            mode expert : scènes, scans importés, comparaison des méthodes
+  cockpit.py           scénario habitacle : volant, objets, décisions (airbag, posture, mains)
+frontend/            interface React + Three.js (src/) et version compilée (dist/)
+run_demo.py          une reconstruction en ligne de commande
+run_experiments.py   expériences et comparaison des méthodes
+docs/report/         rapport du projet (PDF)
+```
+</details>
 
 ## Limites et pistes
 
-- Données synthétiques : la prochaine étape est la validation sur de vraies acquisitions
-  RGB-D / LiDAR en habitacle.
-- Points clés 2D simulés à partir des articulations SMPL : un vrai détecteur a un autre
-  squelette et des erreurs corrélées.
-- Prior de pose simple (L2) : un prior appris (GMM, VPoser) améliorerait les poses rares.
-- Pas de terme d'interpénétration avec le siège ni entre membres.
-- Distances calculées aux sommets du maillage (et non à la surface) : précision limitée à
-  la résolution de SMPL (~1-2 cm).
+- **Données simulées** : la prochaine étape est de valider sur de vraies acquisitions RGB-D ou
+  LiDAR en habitacle.
+- Les points clés 2D sont simulés : un vrai détecteur de pose fait d'autres erreurs.
+- Prior de pose simple : un prior appris (GMM, VPoser) aiderait pour les poses rares.
+- Pas encore de contrainte de contact avec le siège, ni entre les membres.
