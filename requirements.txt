@@ -1,0 +1,14 @@
+numpy
+scipy
+torch
+smplx
+trimesh
+open3d
+opencv-python
+plotly
+matplotlib
+pandas
+tabulate
+fastapi
+uvicorn
+python-multipart

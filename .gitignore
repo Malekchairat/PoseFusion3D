@@ -1,0 +1,9 @@
+# SMPL model files: the SMPL licence forbids redistributing them
+models/*.pkl
+models/*.npz
+outputs/
+__pycache__/
+*.pyc
+
+# Frontend
+frontend/node_modules/

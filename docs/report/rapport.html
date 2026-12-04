@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>PoseFusion 3D – Rapport de projet</title>
+<style>
+  @page { size: A4; margin: 16mm 17mm 18mm 17mm; }
+  :root {
+    --ink: #1f2937; --muted: #6b7280; --soft: #f6f7fb; --line: #e5e7eb;
+    --amber: #f59e0b; --amber-soft: #fff7e6; --cyan: #0891b2; --cyan-soft: #ecfeff;
+    --violet: #7c3aed; --violet-soft: #f5f3ff; --green: #059669; --green-soft: #ecfdf5; --rose: #e11d48;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "Segoe UI", "Inter", Arial, sans-serif; color: var(--ink); font-size: 10.1pt; line-height: 1.47; }
+  p { margin: 0 0 6px; text-align: justify; hyphens: auto; }
+  h1, h2, h3 { margin: 0; line-height: 1.2; }
+  b { font-weight: 600; }
+  em { color: #374151; }
+  .page-break { break-before: page; }
+  .avoid { break-inside: avoid; }
+
+  /* ── Couverture ── */
+  @page :first { margin: 0; }
+  .cover { width: 210mm; height: 297mm; box-sizing: border-box; padding: 34mm 20mm 0;
+           background: #16181f url("fig/cover_bg.jpg") center / cover no-repeat;
+           -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #fff; }
+  .cover-top { text-align: center; }
+  .cover-tag { font-size: 10pt; letter-spacing: 5px; text-transform: uppercase; color: #67e8f9; font-weight: 600; }
+  .cover h1 { font-size: 64pt; margin: 14px 0 0; letter-spacing: -1.5px; color: #fff; font-weight: 700;
+              text-shadow: 0 4px 30px rgba(34, 211, 238, .35); }
+  .cover h1 span { color: #fbbf24; }
+  .cover-line { width: 70px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #22d3ee, #fbbf24);
+                margin: 20px auto 22px; }
+  .cover .subtitle { font-size: 15pt; color: #cbd5e1; max-width: 140mm; margin: 0 auto; line-height: 1.5; font-weight: 300; }
+  .cover-author { margin-top: 16mm; display: flex; flex-direction: column; gap: 2px; }
+  .cover-author b { font-size: 13pt; color: #fff; letter-spacing: .5px; }
+  .cover-author span { color: #94a3b8; font-size: 10pt; }
+
+  /* ── Titres ── */
+  .chapter { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+  .chapter .n { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--ink); color: #fbbf24; font-weight: 700; font-size: 14pt; }
+  .chapter h2 { font-size: 18pt; letter-spacing: -0.2px; }
+  .chapter-lead { color: var(--muted); font-size: 10.5pt; margin: -4px 0 14px 46px; }
+  h3 { font-size: 12pt; margin: 13px 0 5px; display: flex; align-items: center; gap: 8px; }
+  h3::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--amber); }
+  h4 { margin: 10px 0 4px; font-size: 10.6pt; }
+
+  /* ── Sommaire ── */
+  .toc { margin-top: 4mm; }
+  .toc-item { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: baseline;
+    padding: 9px 0; border-bottom: 1px dashed var(--line); }
+  .toc-item .n { font-weight: 700; color: var(--amber); font-size: 13pt; }
+  .toc-item b { font-size: 11.5pt; }
+  .toc-item small { display: block; color: var(--muted); font-size: 9.2pt; }
+  .toc-item .p { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .toc-sub { margin: 3px 0 0; font-size: 9.3pt; color: #4b5563; }
+
+  /* ── Encadrés ── */
+  .box { border-radius: 12px; padding: 11px 14px; margin: 10px 0; break-inside: avoid; }
+  .box .t { font-weight: 700; font-size: 9.6pt; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+  .box p:last-child { margin-bottom: 0; }
+  .idea { background: var(--amber-soft); border-left: 4px solid var(--amber); }
+  .idea .t { color: #b45309; }
+  .tech { background: var(--cyan-soft); border-left: 4px solid var(--cyan); }
+  .tech .t { color: var(--cyan); }
+  .lesson { background: var(--violet-soft); border-left: 4px solid var(--violet); }
+  .lesson .t { color: var(--violet); }
+  .result { background: var(--green-soft); border-left: 4px solid var(--green); }
+  .result .t { color: var(--green); }
+
+  .formula { font-family: "Cambria Math", Cambria, Georgia, serif; font-size: 11.5pt; background: var(--soft);
+    border-radius: 10px; padding: 10px 14px; margin: 8px 0; text-align: center; }
+  .formula small { display: block; font-family: "Segoe UI", sans-serif; font-size: 8.8pt; color: var(--muted); margin-top: 4px; }
+  code { font-family: "Cascadia Code", Consolas, monospace; font-size: 9pt; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+
+  figure { margin: 10px 0 12px; break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; }
+  figure.shot img { border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 6px 18px #0f172a1f; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 5px; text-align: center; }
+  figcaption b { color: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9.6pt; margin: 8px 0; break-inside: avoid; }
+  th { text-align: left; font-weight: 600; background: var(--soft); padding: 7px 9px; }
+  td { padding: 6px 9px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  td.num, th.num { text-align: right; }
+  table.tight td, table.tight th { padding: 2.5px 8px; }
+  tr.hl td { background: var(--green-soft); font-weight: 600; }
+
+  .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 6px 0 4px; }
+  .app { display: flex; gap: 10px; background: var(--soft); border-radius: 12px; padding: 10px 12px; break-inside: avoid; }
+  .app .ic { flex: none; width: 30px; height: 30px; border-radius: 9px; background: #fff; display: grid; place-items: center;
+             font-size: 14pt; box-shadow: 0 1px 3px #0f172a1a; }
+  .app b { display: block; margin-bottom: 2px; }
+  .app span { font-size: 9.2pt; color: #4b5563; line-height: 1.42; }
+  .steps-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0; font-size: 9pt; color: #4b5563; }
+  .steps-row div { border-top: 3px solid var(--cyan); padding-top: 6px; break-inside: avoid; }
+  .steps-row span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+                    background: var(--cyan); color: #fff; font-weight: 700; font-size: 8.5pt; margin-right: 5px; }
+  .steps-row b { display: block; color: var(--ink); font-size: 9.6pt; margin: 4px 0 2px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card { background: var(--soft); border-radius: 12px; padding: 11px 13px; break-inside: avoid; }
+  .card b { display: block; margin-bottom: 3px; }
+  .card span { font-size: 9.4pt; color: #4b5563; }
+
+  /* pipeline */
+  .pipe { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin: 12px 0; }
+  .pipe div { position: relative; background: white; border: 1.5px solid var(--line); border-radius: 11px; padding: 9px 8px;
+    font-size: 8.6pt; text-align: center; }
+  .pipe div b { display: block; font-size: 9.4pt; margin-bottom: 3px; }
+  .pipe div i { display: inline-block; font-style: normal; font-size: 7.6pt; padding: 1px 7px; border-radius: 999px;
+    background: var(--amber-soft); color: #b45309; margin-bottom: 5px; }
+  .pipe div:not(:last-child)::after { content: "➜"; position: absolute; right: -9px; top: 40%; color: var(--amber); font-size: 10pt; }
+
+  /* démarche */
+  .steps { counter-reset: s; margin: 8px 0; }
+  .step { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 5px 0; break-inside: avoid; }
+  .step::before { counter-increment: s; content: counter(s); width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--amber); color: white; font-weight: 700; }
+  .step b { display: block; }
+  .step span { color: #4b5563; font-size: 10pt; }
+
+  ul { margin: 4px 0 8px; padding-left: 18px; }
+  li { margin: 2px 0; }
+  .tag { display: inline-block; font-size: 8.4pt; padding: 1px 8px; border-radius: 999px; background: #eef2ff; color: #4338ca; margin: 1px 2px; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ═════════════════════════ COUVERTURE ═════════════════════════ -->
+<section class="cover">
+  <div class="cover-top">
+    <span class="cover-tag">Rapport de projet</span>
+    <h1>PoseFusion <span>3D</span></h1>
+    <div class="cover-line"></div>
+    <div class="subtitle">Voir le tout à partir d'une partie&nbsp;: reconstruire le corps humain en 3D
+      à partir de ce qu'un capteur en perçoit.</div>
+    <div class="cover-author"><b>Malek Chairat</b><span>Ingénierie Data Science</span></div>
+  </div>
+</section>
+
+<!-- ═════════════════════════ SOMMAIRE ═════════════════════════ -->
+<section class="page-break">
+  <div class="chapter"><div class="n">≡</div><h2>Sommaire</h2></div>
+  <div class="toc">
+    <div class="toc-item"><span class="n">1</span><div><b>Introduction</b><small>Pourquoi reconstruire un corps qu'on ne voit qu'à moitié ?</small></div><span class="p">3</span></div>
+    <div class="toc-item"><span class="n">2</span><div><b>Objectifs et démarche</b><small>Ce que je voulais obtenir, et comment j'ai avancé</small></div><span class="p">4</span></div>
+    <div class="toc-item"><span class="n">3</span><div><b>Partie technique</b><small>Le cœur du projet, étape par étape</small>
+      <div class="toc-sub">3.1 Le modèle SMPL · 3.2 Simuler le capteur · 3.3 Nettoyer le nuage · 3.4 La fonction d'énergie ·
+        3.5 L'optimisation · 3.6 Implémentation</div></div><span class="p">5</span></div>
+    <div class="toc-item"><span class="n">4</span><div><b>Protocole expérimental</b><small>Comment j'ai mesuré la qualité des reconstructions</small></div><span class="p">8</span></div>
+    <div class="toc-item"><span class="n">5</span><div><b>Résultats et étude d'ablation</b><small>Ce que chaque composant apporte, chiffres à l'appui</small></div><span class="p">9</span></div>
+    <div class="toc-item"><span class="n">6</span><div><b>La plateforme : l'habitacle intelligent</b><small>Voir le problème, la solution et ce qu'elle change</small></div><span class="p">11</span></div>
+    <div class="toc-item"><span class="n">7</span><div><b>Et dans la vraie vie ?</b><small>Des idées concrètes pour utiliser ce projet</small></div><span class="p">12</span></div>
+    <div class="toc-item"><span class="n">8</span><div><b>Limites et perspectives</b><small>Ce qui manque encore, et la suite logique</small></div><span class="p">14</span></div>
+    <div class="toc-item"><span class="n">9</span><div><b>Conclusion</b><small>Ce que je retiens du projet</small></div><span class="p">15</span></div>
+    <div class="toc-item"><span class="n">A</span><div><b>Annexes</b><small>Paramètres, organisation du code, glossaire</small></div><span class="p">15</span></div>
+  </div>
+</section>
+
+<!-- ═════════════════════════ 1. INTRODUCTION ═════════════════════════ -->
+<section class="page-break">
+  <div class="chapter"><div class="n">1</div><h2>Introduction</h2></div>
+  <p class="chapter-lead">Pourquoi reconstruire un corps qu'on ne voit qu'à moitié ?</p>
+
+  <p>Imaginez une caméra posée sur le tableau de bord d'une voiture. Elle regarde le conducteur, mais elle ne voit
+    que l'avant de son corps. Le volant cache le ventre et une partie des bras, le siège cache le dos, et les mesures
+    sont bruitées. Pourtant, beaucoup d'applications auraient besoin du <b>corps entier, en 3D</b> : adapter
+    le déclenchement d'un airbag à la morphologie de l'occupant, détecter une posture dangereuse ou une somnolence,
+    ou estimer la taille et le poids d'un passager. Aujourd'hui, ces systèmes sont réglés pour un passager
+    « moyen » : en un mot, <b>la voiture ne connaît pas vraiment son occupant</b>.</p>
+
+  <p>C'est le point de départ de <b>PoseFusion 3D</b> : à partir de ce qu'un capteur voit réellement, c'est-à-dire
+    un <b>morceau de corps</b>, retrouver la <b>forme complète</b> de la personne, sa morphologie et sa posture,
+    y compris les zones qui n'ont jamais été mesurées.</p>
+
+  <div class="box idea">
+    <div class="t">L'idée en une phrase</div>
+    <p>Plutôt que d'essayer de « deviner » les zones cachées, on part d'un <b>modèle statistique du corps humain</b>
+      (SMPL), qui sait déjà à quoi ressemble un corps plausible, et on le <b>déforme</b> jusqu'à ce qu'il colle aux
+      mesures. Les parties visibles guident l'ajustement ; le modèle complète intelligemment le reste.</p>
+  </div>
+
+  <p>Le projet combine deux sources d'information complémentaires, c'est la <b>fusion multimodale</b> :</p>
+  <div class="cols">
+    <div class="card"><b>📏 Un capteur de profondeur</b><span>(type ToF ou LiDAR) qui donne un nuage de points 3D
+      précis, mais seulement sur la surface visible, avec du bruit et des trous.</span></div>
+    <div class="card"><b>📷 Une caméra couleur</b><span>qui ne mesure pas la distance, mais localise très bien les
+      articulations (épaules, coudes, genoux…) dans l'image.</span></div>
+  </div>
+
+  <figure>
+    <img src="fig/result3d.png" style="width: 92%">
+    <figcaption><b>Figure 1.</b> Le problème et la solution, sur un conducteur assis avec 25 % du corps caché par le
+      volant. À gauche, ce que mesure le capteur. Au centre, le corps reconstruit, coloré selon l'erreur. À droite,
+      la superposition avec le vrai corps.</figcaption>
+  </figure>
+
+  <p>Ce rapport présente la démarche que j'ai suivie, les choix techniques (et pourquoi je les ai faits), une
+    évaluation chiffrée avec une étude d'ablation, et l'interface que j'ai construite pour rendre la méthode
+    compréhensible.</p>
+</section>
+
+<!-- ═════════════════════════ 2. OBJECTIFS ET DÉMARCHE ═════════════════════════ -->
+<section class="page-break">
+  <div class="chapter"><div class="n">2</div><h2>Objectifs et démarche</h2></div>
+  <p class="chapter-lead">Ce que je voulais obtenir, et comment j'ai avancé.</p>
+
+  <h3>Objectifs</h3>
+  <div class="cols-3">
+    <div class="card"><b>🎯 Reconstruire</b><span>Estimer la forme et la posture complètes d'une personne à partir d'un
+      nuage de points partiel et bruité.</span></div>
+    <div class="card"><b>🛡️ Être robuste</b><span>Rester fiable face aux occultations, au bruit capteur et aux points
+      aberrants, typiques d'un habitacle.</span></div>
+    <div class="card"><b>📊 Mesurer</b><span>Évaluer rigoureusement : erreurs articulaires, géométriques, et apport de
+      chaque composant (ablation).</span></div>
+  </div>
+
+  <h3>Le pipeline en un coup d'œil</h3>
+  <div class="pipe">
+    <div><i>OpenCV</i><b>Capteur RGB-D</b>profondeur + couleur, une seule vue</div>
+    <div><i>NumPy</i><b>Nuage partiel</b>pixels rétroprojetés en 3D</div>
+    <div><i>Open3D</i><b>Nettoyage</b>aberrants, sol, murs</div>
+    <div><i>RGB</i><b>Points clés 2D</b>articulations dans l'image</div>
+    <div><i>PyTorch</i><b>Ajustement SMPL</b>optimisation robuste en 3 étapes</div>
+    <div><i>SMPL</i><b>Corps complet</b>6 890 sommets, 24 articulations</div>
+  </div>
+
+  <h3>Ma démarche</h3>
+  <div class="steps">
+    <div class="step"><div><b>Poser le problème</b><span>Choisir une représentation du corps qui permette de compléter
+      les zones cachées : un modèle paramétrique (SMPL) plutôt qu'une reconstruction libre, car il impose une forme
+      humaine plausible avec seulement 85 paramètres.</span></div></div>
+    <div class="step"><div><b>Construire des données contrôlées</b><span>Pour pouvoir mesurer l'erreur exacte, il
+      faut connaître le vrai corps. J'ai donc simulé un capteur RGB-D réaliste autour de corps SMPL dont je connais la
+      vérité terrain, en contrôlant précisément l'occultation et le bruit.</span></div></div>
+    <div class="step"><div><b>Écrire une première version simple</b><span>Ajustement par moindres carrés sur la
+      profondeur seule. Elle fonctionnait sur des scans propres, mais s'effondrait dès qu'une partie du corps était
+      cachée : c'est ce constat qui a guidé la suite.</span></div></div>
+    <div class="step"><div><b>Ajouter la robustesse, brique par brique</b><span>Fonction robuste (Geman-McClure),
+      priors de pose et de forme, limites articulaires, optimisation en trois étapes, initialisation
+      multi-hypothèses, puis la fusion avec les points clés 2D de la caméra couleur.</span></div></div>
+    <div class="step"><div><b>Évaluer sérieusement</b><span>Un protocole de 144 ajustements (8 conditions, 3 sujets,
+      6 variantes), et une étude d'ablation qui retire les composants un par un pour vérifier ce que chacun apporte
+      réellement.</span></div></div>
+    <div class="step"><div><b>En faire une solution concrète</b><span>Une plateforme web interactive, « l'habitacle
+      intelligent », qui montre le problème, la reconstruction et ce que la voiture en conclut, avec un mode expert
+      pour les détails techniques.</span></div></div>
+  </div>
+
+</section>
+
+<!-- ═════════════════════════ 3. PARTIE TECHNIQUE ═════════════════════════ -->
+<section class="page-break">
+  <div class="chapter"><div class="n">3</div><h2>Partie technique</h2></div>
+  <p class="chapter-lead">Le cœur du projet, étape par étape.</p>
+
+  <h3>3.1 Le modèle SMPL : un corps décrit par 85 nombres</h3>
+  <p>SMPL est un modèle statistique du corps humain appris sur des milliers de scans. C'est un maillage de
+    <b>6 890 sommets</b> et <b>24 articulations</b>, entièrement contrôlé par trois groupes de paramètres :</p>
+  <div class="cols-3">
+    <div class="card"><b>β — la forme (10)</b><span>Coefficients d'une analyse en composantes principales des
+      morphologies : taille, corpulence, proportions.</span></div>
+    <div class="card"><b>θ — la pose (72)</b><span>Rotation de chacune des 24 articulations, en axe-angle
+      (3 valeurs par articulation).</span></div>
+    <div class="card"><b>t — la position (3)</b><span>Translation globale du corps dans la scène.</span></div>
+  </div>
+  <p>Pour obtenir le maillage, on part d'un corps moyen, on lui applique la forme (β), on calcule la position des
+    articulations, puis chaque sommet suit les articulations voisines par <b>Linear Blend Skinning</b>. Tout ce calcul
+    est <b>différentiable</b> : on peut savoir comment chaque paramètre fait bouger chaque sommet, ce qui rend
+    possible l'optimisation par gradient.</p>
+  <div class="box tech">
+    <div class="t">Détail d'implémentation</div>
+    <p>Le fichier officiel du modèle contient des objets de la bibliothèque <code>chumpy</code>, qui ne s'installe
+      plus sur les versions récentes de Python. J'ai écrit un chargeur qui remplace ces objets par de simples
+      tableaux NumPy, puis le modèle est construit avec la bibliothèque <code>smplx</code> (PyTorch).</p>
+  </div>
+
+  <h3>3.2 Simuler un capteur d'habitacle</h3>
+  <p>Pour évaluer précisément, il me fallait une vérité terrain parfaite. J'ai donc construit un <b>capteur RGB-D
+    virtuel</b> avec OpenCV, placé devant la personne comme une caméra de tableau de bord.</p>
+  <figure>
+    <img src="fig/capture.png" style="width: 66%">
+    <figcaption><b>Figure 2.</b> Les deux modalités simulées. À gauche, l'image de profondeur : la bande grise est
+      l'occultant (volant), les points isolés sont des pixels aberrants. À droite, les articulations 2D détectées
+      par la caméra couleur (croix grises : cachées ou manquées) et le squelette estimé reprojeté.</figcaption>
+  </figure>
+  <div class="cols">
+    <div>
+      <h4>📏 La modalité profondeur</h4>
+      <ul>
+        <li>caméra sténopé (focale, centre optique), projection avec <code>cv2.projectPoints</code> ;</li>
+        <li><b>z-buffer</b> : pour chaque pixel, seul le point le plus proche est gardé, donc le dos est invisible ;</li>
+        <li><b>occultant</b> : une bande horizontale couvrant 0 à 45 % de la hauteur du corps ;</li>
+        <li><b>bruit</b> gaussien sur la profondeur (0 à 40 mm) et <b>3 % de pixels aberrants</b> ;</li>
+        <li><b>rétroprojection</b> : x = (u − c<sub>x</sub>)·z / f, pour revenir à un nuage de points 3D.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>📷 La modalité couleur</h4>
+      <ul>
+        <li>les 24 articulations sont projetées dans l'image, comme la sortie d'un détecteur de pose 2D ;</li>
+        <li>bruit de 3 pixels sur chaque articulation ;</li>
+        <li>articulations cachées par l'occultant marquées comme absentes ;</li>
+        <li>10 % d'articulations « ratées » au hasard, comme un vrai détecteur.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>3.3 Nettoyer le nuage avec Open3D</h3>
+  <p>Avant l'ajustement, le nuage passe par un <b>retrait statistique des points aberrants</b> : pour chaque point,
+    on calcule la distance moyenne à ses 20 voisins, et on retire ceux qui s'écartent de plus de deux écarts-types.
+    Pour les vrais scans importés, deux étapes s'ajoutent : le retrait des grands plans (sol, murs) par
+    <b>RANSAC</b> et l'isolement de la personne par <b>clustering DBSCAN</b>.</p>
+  <div class="box lesson">
+    <div class="t">Un piège rencontré</div>
+    <p>Mon premier réglage de RANSAC retirait… le torse : vu de face, il est presque plan ! J'ai ajouté une condition
+      sur la taille du plan (plus de 1,2 m dans les deux directions), qu'un torse ne remplit jamais. De même, DBSCAN
+      coupait le corps en deux à cause du volant : je garde maintenant tous les gros amas proches les uns des autres.</p>
+  </div>
+</section>
+
+<section>
+  <h3>3.4 La fonction d'énergie : ce que l'on cherche à minimiser</h3>
+  <p>Reconstruire le corps revient à trouver les 85 paramètres (β, θ, t) qui minimisent une <b>énergie</b>. Chaque
+    terme exprime une attente simple :</p>
+  <div class="formula">
+    E(β, θ, t) = E<sub>nuage→modèle</sub> + w<sub>m</sub> E<sub>modèle→nuage</sub> + w<sub>2D</sub> E<sub>2D</sub>
+    + w<sub>p</sub> ‖θ‖² + w<sub>a</sub> E<sub>limites</sub> + w<sub>b</sub> ‖β‖²
+    <small>trois termes d'observation (ce que disent les capteurs) + trois priors (ce qu'on sait d'un corps humain)</small>
+  </div>
+  <table>
+    <tr><th>Terme</th><th>Ce qu'il exprime</th><th>Pourquoi il est là</th></tr>
+    <tr><td><b>Nuage → modèle</b></td><td>chaque point mesuré doit être proche de la surface du corps</td><td>c'est l'attache principale aux données</td></tr>
+    <tr><td><b>Modèle → nuage</b></td><td>les zones du corps tournées vers le capteur doivent être couvertes de points</td><td>empêche le corps de « déborder » dans le vide ; limité aux zones visibles, sinon le dos serait tiré à tort</td></tr>
+    <tr><td><b>Points clés 2D</b></td><td>les articulations 3D projetées tombent sur les articulations détectées</td><td>guide les membres mal couverts par le nuage (mains, bras)</td></tr>
+    <tr><td><b>Prior de pose</b></td><td>pénalise les angles articulaires extrêmes</td><td>garde une posture plausible quand les données manquent</td></tr>
+    <tr><td><b>Limites articulaires</b></td><td>un genou ou un coude ne plie pas à l'envers</td><td>évite des solutions physiquement impossibles</td></tr>
+    <tr><td><b>Prior de forme</b></td><td>garde β proche de la morphologie moyenne</td><td>les β suivent une loi normale par construction</td></tr>
+  </table>
+
+  <div class="avoid"><h4>La fonction robuste de Geman-McClure</h4>
+  <p>Avec des moindres carrés classiques, un seul point aberrant à 50 cm pèse autant que 2 500 points à 1 cm : il
+    « tire » le corps vers lui. J'utilise donc la fonction de <b>Geman-McClure</b> sur les distances :</p>
+  <div class="formula">ρ(r²) = r² / (r² + σ²)
+    <small>quadratique pour les petites erreurs, plafonnée à 1 pour les grandes : un point aberrant ne peut plus dominer</small></div></div>
+
+  <div class="box lesson">
+    <div class="t">Le réglage de la fusion</div>
+    <p>Au premier essai, la fusion avec la caméra couleur donnait de <b>moins bons</b> résultats que la profondeur
+      seule. En cause : une échelle robuste σ<sub>2D</sub> trop petite, qui faisait « saturer » le terme 2D dès que
+      l'initialisation était un peu loin. Après un réglage mesuré sur plusieurs sujets (σ<sub>2D</sub> = 0,05,
+      w<sub>2D</sub> = 0,5), la fusion devient meilleure que la profondeur seule.</p>
+  </div>
+
+  <h3>3.5 L'optimisation : du grossier au fin</h3>
+  <p>Le problème n'est <b>pas convexe</b> : il existe de nombreux minimums locaux. Si l'on libère les 85 paramètres
+    d'un coup, les membres se tordent pour compenser un mauvais placement global. J'ai donc découpé l'optimisation
+    en trois étapes, et ajouté une initialisation multi-hypothèses.</p>
+  <figure>
+    <img src="fig/energy.png" style="width: 80%">
+    <figcaption><b>Figure 3.</b> Contribution de chaque terme d'énergie au fil des itérations. À l'entrée de
+      l'étape 2, le prior de pose prend une grande place : il retient la posture tant que les données ne la
+      justifient pas. À l'étape 3, il est relâché et le corps colle finement aux mesures.</figcaption>
+  </figure>
+  <div class="cols-3">
+    <div class="card"><b>① Rigide (60 it.)</b><span>Seules la position et l'orientation globales bougent : on place
+      le corps.</span></div>
+    <div class="card"><b>② Pose + forme (150 it.)</b><span>Posture et morphologie libérées, avec des priors forts
+      pour rester plausible.</span></div>
+    <div class="card"><b>③ Raffinement (100 it.)</b><span>Priors relâchés : le corps s'ajuste précisément aux
+      données.</span></div>
+  </div>
+  <p style="margin-top: 8px">Avant tout cela, l'algorithme teste <b>deux postures de départ</b> (debout et assis) :
+    il fait un alignement rigide rapide de chacune et garde celle qui explique le mieux les mesures. Partir d'une
+    posture neutre (bras en croix) donnait de très mauvais résultats sur les conducteurs assis.</p>
+</section>
+
+<section>
+  <figure>
+    <img src="fig/optim_steps.png" style="width: 100%">
+    <figcaption><b>Figure 4.</b> L'optimisation en images (couleur = erreur par rapport au vrai corps, points orange =
+      nuage mesuré). Le corps est d'abord placé, puis sa posture s'adapte, puis il se raffine.</figcaption>
+  </figure>
+
+  <h3>3.6 Implémentation</h3>
+  <div class="cols">
+    <div>
+      <h4>⚙️ Choix techniques</h4>
+      <ul>
+        <li><b>PyTorch</b> pour la différentiation automatique et l'optimiseur <b>Adam</b> ;</li>
+        <li>correspondances recalculées à chaque itération (esprit <b>ICP</b>), par une recherche du plus proche
+          voisin avec un <b>KD-tree</b> (SciPy) ;</li>
+        <li><b>Open3D</b> pour le traitement du nuage et la méthode de référence ICP point-à-plan ;</li>
+        <li><b>OpenCV</b> pour le modèle de caméra et l'image de profondeur ;</li>
+        <li><b>Trimesh</b> pour l'échantillonnage de surface et le calcul de volume.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>⏱️ Optimiser le temps de calcul</h4>
+      <p>Ma première version calculait toutes les distances entre les 2 000 points et les 6 890 sommets à chaque
+        itération (<code>torch.cdist</code>), puis dérivait à travers cette grande matrice : <b>60 s par
+        sujet</b>. En cherchant les plus proches voisins avec un KD-tree <b>sans gradient</b>, puis en ne dérivant
+        que les distances retenues, on passe à environ <b>10 s par sujet</b> sur CPU, pour un résultat
+        mathématiquement identique.</p>
+    </div>
+  </div>
+  <div class="box tech">
+    <div class="t">Taille et poids, en bonus</div>
+    <p>Une fois le corps reconstruit, on peut le « remettre debout » (pose neutre) pour mesurer sa <b>taille</b>, et
+      calculer son <b>volume</b> pour estimer son <b>poids</b> (volume × 985 kg/m³). C'est le pont vers l'analyse
+      anthropométrique d'un occupant.</p>
+  </div>
+
+  <!-- ═════════════════════════ 4. PROTOCOLE ═════════════════════════ -->
+  <div class="chapter" style="margin-top: 18px"><div class="n">4</div><h2>Protocole expérimental</h2></div>
+  <p class="chapter-lead">Comment j'ai mesuré la qualité des reconstructions.</p>
+  <div class="cols">
+    <div>
+      <h4>🧪 Les conditions testées</h4>
+      <ul>
+        <li><b>3 sujets</b> de morphologies différentes (debout et assis) ;</li>
+        <li><b>occultation</b> de 0, 15, 30 et 45 % (bruit fixé à 10 mm) ;</li>
+        <li><b>bruit</b> de 0, 10, 20 et 40 mm (occultation fixée à 15 %) ;</li>
+        <li><b>3 % de pixels aberrants</b> dans tous les cas ;</li>
+        <li><b>6 variantes</b> de la méthode, soit <b>144 ajustements</b>.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>📐 Les métriques</h4>
+      <ul>
+        <li><b>MPJPE</b> : erreur moyenne des 24 articulations (mm), bassins superposés ;</li>
+        <li><b>PA-MPJPE</b> : même erreur après alignement de Procrustes, pour isoler l'erreur de posture ;</li>
+        <li><b>V2V</b> : distance moyenne entre les 6 890 sommets, qui mesure aussi la forme ;</li>
+        <li><b>nuage → maillage</b> : écart aux mesures, seule métrique possible sur données réelles.</li>
+      </ul>
+    </div>
+  </div>
+  <table>
+    <tr><th>Variante</th><th>Description</th></tr>
+    <tr><td><b>ICP rigide</b></td><td>alignement rigide point-à-plan du corps moyen (Open3D) : la référence la plus simple</td></tr>
+    <tr><td><b>L2</b></td><td>profondeur seule, moindres carrés, sans priors</td></tr>
+    <tr><td><b>Robuste</b></td><td>profondeur seule, Geman-McClure, sans priors</td></tr>
+    <tr><td><b>Robuste + priors</b></td><td>profondeur seule, Geman-McClure, priors de pose, de forme et limites articulaires</td></tr>
+    <tr><td><b>RGB 2D seul</b></td><td>points clés 2D + priors, sans profondeur (dans l'esprit de SMPLify)</td></tr>
+    <tr><td><b>Fusion</b></td><td>profondeur + points clés 2D + priors : la méthode proposée</td></tr>
+  </table>
+</section>
+
+<!-- ═════════════════════════ 5. RÉSULTATS ═════════════════════════ -->
+<section>
+  <div class="chapter" style="margin-top: 18px"><div class="n">5</div><h2>Résultats et étude d'ablation</h2></div>
+  <p class="chapter-lead">Ce que chaque composant apporte, chiffres à l'appui.</p>
+
+  <table>
+    <tr><th>Variante</th><th class="num">MPJPE (mm)</th><th class="num">PA-MPJPE (mm)</th><th class="num">V2V (mm)</th><th class="num">Temps</th></tr>
+    <tr><td>ICP rigide (Open3D)</td><td class="num">55,8 ± 7,6</td><td class="num">41,9 ± 4,5</td><td class="num">61,6 ± 6,3</td><td class="num">&lt; 0,1 s</td></tr>
+    <tr><td>Profondeur L2</td><td class="num">41,7 ± 43,0</td><td class="num">33,0 ± 33,6</td><td class="num">52,2 ± 51,3</td><td class="num">9,2 s</td></tr>
+    <tr><td>Profondeur robuste</td><td class="num">26,2 ± 18,3</td><td class="num">26,1 ± 23,3</td><td class="num">37,0 ± 25,8</td><td class="num">9,0 s</td></tr>
+    <tr><td>Robuste + priors</td><td class="num">28,5 ± 12,7</td><td class="num">20,3 ± 10,5</td><td class="num">28,1 ± 11,5</td><td class="num">9,1 s</td></tr>
+    <tr><td>RGB 2D seul</td><td class="num">171,0 ± 87,5</td><td class="num">95,3 ± 36,7</td><td class="num">261,9 ± 121,3</td><td class="num">3,7 s</td></tr>
+    <tr class="hl"><td>Fusion profondeur + RGB</td><td class="num">24,6 ± 11,1</td><td class="num">18,2 ± 10,0</td><td class="num">24,6 ± 11,5</td><td class="num">9,4 s</td></tr>
+  </table>
+  <p class="muted" style="font-size: 9pt">Moyennes ± écart-type sur les 8 conditions et 3 sujets (24 ajustements par
+    variante). Temps : médiane par sujet, sur CPU.</p>
+
+  <figure>
+    <img src="fig/ablation.png" style="width: 68%">
+    <figcaption><b>Figure 5.</b> Erreurs moyennes par variante (le RGB seul, hors échelle, n'est pas affiché).</figcaption>
+  </figure>
+
+  <div class="box result">
+    <div class="t">Ce que montrent les chiffres</div>
+    <ul>
+      <li><b>Déformer le corps est indispensable</b> : l'ICP rigide plafonne vers 56 mm quelle que soit la condition,
+        puisqu'il ne peut adapter ni la posture ni la morphologie.</li>
+      <li><b>La fonction robuste sauve les cas difficiles</b> : à 45 % d'occultation, la MPJPE passe de 140 mm (L2)
+        à 61 mm (robuste).</li>
+      <li><b>Les priors stabilisent</b> : écarts-types divisés par presque deux, et 43 mm au lieu de 61 mm à 45 %
+        d'occultation.</li>
+      <li><b>La caméra couleur seule ne suffit pas en 3D</b> (171 mm) : avec une seule caméra, la distance est
+        ambiguë. <b>Mais combinée à la profondeur, elle améliore toutes les métriques</b> : −14 % de MPJPE et
+        −12 % de V2V par rapport à la profondeur seule.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="avoid"><h3>Robustesse à l'occultation et au bruit</h3>
+  <figure>
+    <img src="fig/robustness_occlusion.png" style="width: 92%">
+    <figcaption><b>Figure 6.</b> Erreurs en fonction du taux d'occultation (moyenne ± écart-type sur 3 sujets).</figcaption>
+  </figure></div>
+  <figure>
+    <img src="fig/robustness_noise.png" style="width: 92%">
+    <figcaption><b>Figure 7.</b> Erreurs en fonction du bruit de profondeur (occultation de 15 %).</figcaption>
+  </figure>
+
+  <h3>Lecture honnête des résultats</h3>
+  <p>Les tendances sont nettes, mais quelques nuances méritent d'être dites :</p>
+  <ul>
+    <li><b>Sans occultation, les priors coûtent un peu</b> : la variante robuste sans priors fait mieux (11,5 mm de
+      MPJPE contre 18,4 mm), car les priors tirent légèrement la posture vers la moyenne. Ils deviennent
+      indispensables dès que le corps est caché : c'est un compromis biais/robustesse classique.</li>
+    <li><b>À 45 % d'occultation, la fusion n'apporte plus rien</b> (43,0 contre 42,8 mm) : les articulations cachées
+      par le volant manquent aussi dans l'image couleur.</li>
+    <li><b>Un minimum local reste possible</b> : sur certaines scènes difficiles, l'ajustement reste bloqué et fait
+      moins bien que l'ICP rigide. C'est pour cela que l'évaluation porte sur 144 ajustements et non sur une scène.</li>
+    <li><b>3 sujets par condition</b>, c'est peu : les petites différences (par exemple fusion contre profondeur à
+      45 %) ne sont pas significatives.</li>
+  </ul>
+
+  <div class="cols" style="align-items: center">
+    <figure style="margin: 0">
+      <img src="fig/regions.png" style="width: 100%">
+      <figcaption><b>Figure 8.</b> Erreur par région du corps (scène de la figure 1).</figcaption>
+    </figure>
+    <div class="box idea" style="margin: 0">
+      <div class="t">Où le modèle se trompe-t-il ?</div>
+      <p>Les erreurs se concentrent sur les <b>jambes</b>, en partie cachées par l'occultant et vues de très près
+        par le capteur, alors que la <b>tête</b> et le <b>tronc</b>, bien visibles, sont reconstruits à quelques
+        millimètres près. C'est exactement là qu'un deuxième point de vue ou un modèle du siège aiderait.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════════════════ 6. PLATEFORME ═════════════════════════ -->
+<section>
+  <div class="chapter" style="margin-top: 22px"><div class="n">6</div><h2>La plateforme : l'habitacle intelligent</h2></div>
+  <p class="chapter-lead">Voir le problème, la solution et ce qu'elle change, sans jargon.</p>
+  <p>Des courbes et des millimètres ne parlent qu'aux spécialistes. J'ai donc construit une plateforme web
+    (backend <b>FastAPI</b> en Python, interface <b>React + Three.js</b>) qui présente PoseFusion 3D comme ce qu'il
+    est vraiment&nbsp;: <b>une solution à un problème précis</b>. On entre dans un habitacle de voiture, de nuit ; une
+    petite caméra filme le conducteur depuis le tableau de bord, et l'écran de bord explique ce que la voiture a compris.</p>
+
+  <figure class="shot">
+    <img src="fig/app_cabin.jpg" style="width: 84%">
+    <figcaption><b>Figure 9.</b> L'habitacle : le conducteur reconstruit (en turquoise) penché vers le volant. À droite,
+      l'écran de bord traduit la reconstruction en décisions : airbag adouci, posture, mains, morphologie, fiabilité,
+      et une vérification avec la vraie personne.</figcaption>
+  </figure>
+
+  <div class="cols-3">
+    <div class="card"><b>✋ On touche la scène</b><span>Pas de réglages chiffrés : on attrape la tête du conducteur
+      pour le pencher, sa main pour lâcher le volant, on recule le siège, on déplace la caméra ou on pose une veste
+      sur ses genoux. La voiture analyse à nouveau automatiquement.</span></div>
+    <div class="card"><b>🚗 Des résultats qui ont un sens</b><span>Distance au volant et décision d'airbag, posture,
+      mains sur le volant, taille estimée, part du corps visible. Tout est calculé sur le <b>corps reconstruit</b>,
+      avec un « Pourquoi ? » sous chaque carte.</span></div>
+    <div class="card"><b>✅ Une vérification honnête</b><span>En simulation, la vraie personne est connue : la
+      plateforme indique si chaque conclusion est juste et l'écart moyen, et peut afficher la vraie personne en
+      transparence.</span></div>
+  </div>
+
+  <div class="cols" style="margin-top: 12px">
+    <figure class="shot" style="margin: 0">
+      <img src="fig/app_home.jpg" style="width: 100%">
+      <figcaption><b>Figure 10.</b> L'accueil pose le problème en trois temps : le problème, la solution, ce que la voiture en fait.</figcaption>
+    </figure>
+    <figure class="shot" style="margin: 0">
+      <img src="fig/app_fusion.jpg" style="width: 100%">
+      <figcaption><b>Figure 11.</b> « Pourquoi deux capteurs ? » : la même scène vue par la caméra couleur seule, la
+        profondeur seule et la fusion. La caméra seule se trompe de 14 cm sur la distance au volant.</figcaption>
+    </figure>
+  </div>
+
+  <div class="box tech">
+    <div class="t">Ce qui tourne derrière</div>
+    <p>C'est le même moteur que dans le reste du rapport, placé dans un décor de voiture. Le capteur simulé
+      (OpenCV) voit maintenant de <b>vrais obstacles en 3D</b> : le volant et les objets déposés cachent le corps. Comme
+      l'occupant est assis, le prior de pose est centré sur la posture assise (un « prior de contexte ») : sans lui,
+      les jambes invisibles sous le volant partaient à l'horizontale. Un mode rapide (140 itérations, environ 5 s)
+      rend l'interaction fluide. Les seuils de décision de l'airbag sont des valeurs de démonstration. Enfin, un
+      <b>mode expert</b> conserve tout l'outil technique : métriques, termes d'énergie, comparaison des six
+      variantes et import de vrais scans.</p>
+  </div>
+</section>
+
+<!-- ═════════════════════════ 7. DANS LA VRAIE VIE ═════════════════════════ -->
+<section>
+  <div class="chapter" style="margin-top: 22px"><div class="n">7</div><h2>Et dans la vraie vie&nbsp;?</h2></div>
+  <p class="chapter-lead">Des idées concrètes pour sortir ce projet du simulateur.</p>
+
+  <p>Jusqu'ici, tout se passe dans un simulateur. Mais la question de départ est très concrète&nbsp;: <b>une machine
+    peut-elle comprendre la forme et la posture d'une personne, même quand elle ne la voit qu'en partie&nbsp;?</b>
+    Dès qu'un objet doit s'adapter à un corps humain, la réponse a de la valeur. Voici les pistes qui me semblent
+    les plus parlantes, en commençant par la voiture, qui a motivé le projet.</p>
+
+  <div class="box idea">
+    <div class="t">Pourquoi la 3D, et pas une simple caméra&nbsp;?</div>
+    <p><b>Elle mesure de vraies distances</b> (une hauteur d'épaules, une distance au volant), là où une image couleur
+      ne donne que des pixels. <b>Elle fonctionne dans le noir</b>, car les capteurs de profondeur ont leur propre
+      éclairage infrarouge. Et <b>elle respecte mieux la vie privée</b>&nbsp;: un nuage de points ne montre ni le visage
+      ni les vêtements de façon reconnaissable, seulement une forme.</p>
+  </div>
+
+  <h3>🚗 Dans la voiture</h3>
+  <div class="apps">
+    <div class="app"><div class="ic">🛡️</div><div><b>Des airbags qui s'adaptent</b>
+      <span>Un airbag est réglé pour un « passager moyen ». Connaître la morphologie et la position réelles de
+        l'occupant (penché en avant, pieds sur le tableau de bord, petit gabarit) permettrait d'adapter la force du
+        déclenchement, ou de le bloquer si c'est plus dangereux que utile.</span></div></div>
+    <div class="app"><div class="ic">👀</div><div><b>Surveiller l'attention du conducteur</b>
+      <span>Une posture affaissée, des mains loin du volant, une tête qui tombe&nbsp;: un squelette 3D fiable aide à
+        repérer la fatigue ou la distraction. Les protocoles de sécurité comme Euro NCAP valorisent déjà ce type de
+        surveillance de l'habitacle.</span></div></div>
+    <div class="app"><div class="ic">🧒</div><div><b>Ne plus oublier un enfant</b>
+      <span>Détecter qu'une petite silhouette est encore sur la banquette arrière quand la voiture est verrouillée,
+        même sous une couverture et dans l'obscurité, puis alerter le conducteur.</span></div></div>
+    <div class="app"><div class="ic">🚑</div><div><b>Mieux informer les secours</b>
+      <span>Après un choc, transmettre aux secours le nombre d'occupants, leur gabarit et leur position au moment
+        de l'impact, pour mieux anticiper les blessures possibles.</span></div></div>
+  </div>
+
+  <h3>🏙️ Au-delà de la voiture</h3>
+  <div class="apps">
+    <div class="app"><div class="ic">🏥</div><div><b>Santé et rééducation</b>
+      <span>Suivre les mouvements d'un patient à domicile avec une caméra de profondeur&nbsp;: amplitude d'un genou
+        opéré, posture du dos. Le kiné obtient des mesures objectives entre deux séances.</span></div></div>
+    <div class="app"><div class="ic">👵</div><div><b>Détection de chute</b>
+      <span>Pour les personnes âgées vivant seules, repérer une chute sans installer de caméra classique dans la
+        maison&nbsp;: le capteur ne «&nbsp;voit&nbsp;» qu'une silhouette, ce qui est beaucoup moins intrusif.</span></div></div>
+    <div class="app"><div class="ic">🏭</div><div><b>Ergonomie au travail</b>
+      <span>Analyser les postures sur une chaîne de production ou un poste de bureau pour prévenir les troubles
+        musculo-squelettiques, première cause de maladie professionnelle en France.</span></div></div>
+    <div class="app"><div class="ic">👕</div><div><b>Mode et mesures</b>
+      <span>Estimer ses mensurations à partir d'un scan rapide (un téléphone équipé d'un capteur LiDAR suffit) pour
+        choisir la bonne taille en ligne et réduire les retours de colis.</span></div></div>
+  </div>
+
+  <div class="avoid"><h3>Du prototype au produit&nbsp;: ce qu'il faudrait</h3>
+  <div class="steps-row">
+    <div><span>1</span><b>Valider sur données réelles</b>des acquisitions en habitacle, avec une vérité terrain mesurée.</div>
+    <div><span>2</span><b>Passer au temps réel</b>un réseau pour l'estimation initiale, l'optimisation pour affiner.</div>
+    <div><span>3</span><b>Tenir sur une puce embarquée</b>calcul léger, fiable, sans connexion.</div>
+    <div><span>4</span><b>Être digne de confiance</b>tests sur toutes les morphologies, respect de la vie privée.</div>
+  </div></div>
+
+  <div class="box lesson">
+    <div class="t">Ce que j'en retiens</div>
+    <p>Le même cœur technique (un modèle du corps ajusté à des mesures partielles) sert dans des domaines très
+      différents. Ce qui change d'une application à l'autre, ce sont surtout <b>les données</b>, <b>les contraintes</b>
+      (temps réel, embarqué, vie privée) et <b>le niveau de fiabilité exigé</b>. Pour un airbag, une erreur n'est pas
+      acceptable&nbsp;: c'est pour cela qu'un jeu de données réel et bien construit est indispensable.</p>
+  </div>
+</section>
+
+<!-- ═════════════════════════ 8. LIMITES ═════════════════════════ -->
+<section>
+  <div class="chapter" style="margin-top: 22px"><div class="n">8</div><h2>Limites et perspectives</h2></div>
+  <p class="chapter-lead">Ce qui manque encore, et la suite logique.</p>
+
+  <div class="cols">
+    <div class="card"><b>🧪 Données simulées</b><span>Toutes les évaluations chiffrées utilisent un capteur simulé.
+      Un vrai capteur ToF a des artefacts aux bords, des problèmes de réflectance, et un vrai détecteur 2D a un
+      autre squelette et des erreurs corrélées. La prochaine étape est l'évaluation sur des acquisitions réelles
+      annotées (BEHAVE, HuMMan) et en habitacle (TICaM, Drive&amp;Act).</span></div>
+    <div class="card"><b>👕 Vêtements et siège</b><span>SMPL modélise le corps nu : des vêtements amples biaisent la
+      forme vers « plus fort ». Le siège cache le dos et les cuisses. Pistes : un terme de contact avec un modèle du
+      siège, des modèles de corps habillés.</span></div>
+    <div class="card"><b>🧍 Postures</b><span>Seules deux postures de base (debout, assis) sont utilisées pour
+      générer les sujets et initialiser l'ajustement. Des postures issues de capture de mouvement (AMASS) et un prior
+      de pose appris (GMM, VPoser) rendraient le système plus réaliste.</span></div>
+    <div class="card"><b>⚡ Vitesse</b><span>Environ 10 s par sujet sur CPU. Pour le temps réel : un réseau de
+      neurones qui prédit une première estimation, suivie de quelques itérations d'optimisation pour la
+      raffiner.</span></div>
+  </div>
+
+  <h3>La suite logique : des données réelles</h3>
+  <p>Ce projet met en évidence un point essentiel : <b>la qualité d'une méthode de reconstruction dépend autant des
+    données que de l'algorithme</b>. Sur données simulées, la vérité terrain est parfaite et les conditions
+    contrôlées. Sur données réelles, il faut :</p>
+  <ul>
+    <li>un <b>protocole d'acquisition</b> soigné : calibration et synchronisation des capteurs, positions variées ;</li>
+    <li>une <b>vérité terrain</b> fiable : capture de mouvement, scans 3D, mesures anthropométriques ;</li>
+    <li>une <b>diversité</b> de volontaires : morphologies, vêtements, postures de conduite ;</li>
+    <li>une <b>documentation</b> rigoureuse du jeu de données et des contrôles qualité automatiques. La métrique
+      nuage → maillage, par exemple, permet de repérer les acquisitions problématiques.</li>
+  </ul>
+
+  <!-- ═════════════════════════ 9. CONCLUSION ═════════════════════════ -->
+  <div class="avoid"><div class="chapter" style="margin-top: 22px"><div class="n">9</div><h2>Conclusion</h2></div>
+  <p class="chapter-lead">Ce que je retiens du projet.</p>
+  <p>PoseFusion 3D reconstruit le corps entier d'une personne à partir d'une vue partielle, bruitée et occultée, en
+    ajustant le modèle SMPL sur deux sources complémentaires. La combinaison d'une <b>fonction robuste</b>, de
+    <b>priors</b> sur la pose et la forme, d'une <b>optimisation du grossier au fin</b> et de la <b>fusion profondeur +
+    couleur</b> donne une erreur articulaire moyenne de <b>24,6 mm</b> sur 144 ajustements, contre 55,8 mm pour un
+    simple alignement rigide.</p>
+  <p>Au-delà des chiffres, ce projet m'a appris à <b>construire une évaluation honnête</b> (ablation, cas d'échec,
+    limites de l'échantillon), à <b>diagnostiquer</b> une méthode qui ne marche pas du premier coup, et à rendre un
+    système technique <b>compréhensible</b> pour d'autres. Il m'a surtout convaincue que l'étape suivante, la
+    confrontation à des <b>données réelles bien construites</b>, est aussi passionnante que l'algorithme lui-même.</p></div>
+</section>
+
+<!-- ═════════════════════════ ANNEXES ═════════════════════════ -->
+<section>
+  <div class="chapter" style="margin-top: 26px"><div class="n">A</div><h2>Annexes</h2></div>
+
+  <h3>A.1 Paramètres de l'optimisation</h3>
+  <table class="tight">
+    <tr><th>Paramètre</th><th class="num">Valeur</th><th>Rôle</th></tr>
+    <tr><td>Échelle robuste 3D σ</td><td class="num">0,04 m</td><td>distance au-delà de laquelle un point est considéré comme aberrant</td></tr>
+    <tr><td>Échelle robuste 2D σ<sub>2D</sub></td><td class="num">0,05</td><td>en coordonnées image normalisées (erreur / focale)</td></tr>
+    <tr><td>Poids modèle → nuage w<sub>m</sub></td><td class="num">0,3</td><td></td></tr>
+    <tr><td>Poids points clés 2D w<sub>2D</sub></td><td class="num">0,5</td><td></td></tr>
+    <tr><td>Étape 1 : itérations, pas</td><td class="num">60, 0,03</td><td>orientation + translation seulement</td></tr>
+    <tr><td>Étape 2 : itérations, pas, w<sub>p</sub>, w<sub>b</sub></td><td class="num">150, 0,02, 0,02, 0,005</td><td>priors forts</td></tr>
+    <tr><td>Étape 3 : itérations, pas, w<sub>p</sub>, w<sub>b</sub></td><td class="num">100, 0,01, 0,005, 0,001</td><td>priors relâchés</td></tr>
+    <tr><td>Limites articulaires w<sub>a</sub></td><td class="num">1,0</td><td>genoux et coudes</td></tr>
+    <tr><td>Nettoyage Open3D</td><td class="num">20 voisins, 2σ</td><td>retrait statistique des aberrants</td></tr>
+    <tr><td>Capteur simulé</td><td class="num">320 × 240, 70°</td><td>résolution et champ de vision</td></tr>
+  </table>
+
+  <h3>A.2 Organisation du code</h3>
+  <table class="tight">
+    <tr><th>Module</th><th>Contenu</th></tr>
+    <tr><td><code>posefusion/body_model.py</code></td><td>chargement du modèle SMPL sans chumpy, couche smplx</td></tr>
+    <tr><td><code>posefusion/synth.py</code></td><td>sujets vérité terrain : forme et posture</td></tr>
+    <tr><td><code>posefusion/sensors.py</code></td><td>capteur RGB-D simulé (OpenCV) : profondeur, occultant, bruit, points clés 2D</td></tr>
+    <tr><td><code>posefusion/pointcloud.py</code></td><td>Open3D : nettoyage, RANSAC, DBSCAN, ICP point-à-plan</td></tr>
+    <tr><td><code>posefusion/fitting.py</code></td><td>énergie multimodale, priors, optimisation en trois étapes</td></tr>
+    <tr><td><code>posefusion/metrics.py</code></td><td>MPJPE, PA-MPJPE, V2V, nuage → maillage</td></tr>
+    <tr><td><code>run_experiments.py</code></td><td>protocole expérimental et étude d'ablation</td></tr>
+    <tr><td><code>app/</code>, <code>frontend/</code></td><td>La plateforme : API FastAPI (dont <code>cockpit.py</code>, le scénario habitacle), interface React + Three.js</td></tr>
+  </table>
+
+  <h3>A.3 Petit glossaire</h3>
+  <div class="cols">
+    <div>
+      <p><b>Nuage de points</b> : ensemble de points 3D mesurés à la surface d'un objet.</p>
+      <p><b>Maillage</b> : surface décrite par des sommets reliés en triangles.</p>
+      <p><b>Occultation</b> : partie du corps cachée au capteur par un objet.</p>
+      <p><b>Rétroprojection</b> : passage d'un pixel et de sa profondeur à un point 3D.</p>
+      <p><b>ICP</b> : algorithme qui aligne deux formes en associant les points les plus proches.</p>
+    </div>
+    <div>
+      <p><b>Prior</b> : connaissance a priori ajoutée à l'optimisation (ce qu'est un corps plausible).</p>
+      <p><b>Fonction robuste</b> : fonction de coût qui limite l'influence des erreurs aberrantes.</p>
+      <p><b>Procrustes</b> : alignement optimal de deux ensembles de points (rotation, échelle, translation).</p>
+      <p><b>Ablation</b> : retirer un composant pour mesurer ce qu'il apporte.</p>
+      <p><b>Minimum local</b> : solution où l'optimisation s'arrête sans être la meilleure possible.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
